@@ -1,0 +1,70 @@
+// ---------------- Temperature Controlled Fan ----------------
+// Components: Arduino Uno, DHT11 Sensor, 16x2 LCD (I2C), 5V Fan, Buzzer
+// Author: Nandhika Sri (GitHub Project)
+// ------------------------------------------------------------
+
+#include <DHT.h>
+#include <Wire.h>
+#include <LiquidCrystal_I2C.h>
+
+// ---------------- Sensor & LCD Setup ----------------
+#define DHTPIN 2        // DHT11 sensor connected to pin 2
+#define DHTTYPE DHT11
+DHT dht(DHTPIN, DHTTYPE);
+
+LiquidCrystal_I2C lcd(0x27, 16, 2); // LCD address: 0x27 or 0x3F
+
+// ---------------- Fan & Buzzer ----------------
+int fanPin = 3;          // Fan connected via transistor/MOSFET
+int buzzerPin = 4;       // Optional buzzer
+int tempThreshold = 30;  // Fan ON if temp >= 30°C
+
+void setup() {
+  pinMode(fanPin, OUTPUT);
+  pinMode(buzzerPin, OUTPUT);
+  
+  dht.begin();
+  lcd.init();
+  lcd.backlight();
+  
+  lcd.setCursor(0,0);
+  lcd.print("Temp Fan Project");
+  delay(2000);
+  lcd.clear();
+}
+
+void loop() {
+  float temperature = dht.readTemperature(); // Celsius
+  float humidity = dht.readHumidity();
+
+  // If sensor fails
+  if (isnan(temperature) || isnan(humidity)) {
+    lcd.setCursor(0,0);
+    lcd.print("Sensor Error!");
+    delay(2000);
+    return;
+  }
+
+  // Display Temperature
+  lcd.setCursor(0,0);
+  lcd.print("Temp: ");
+  lcd.print(temperature);
+  lcd.print((char)223); // Degree symbol
+  lcd.print("C   ");
+
+  // Fan Control
+  lcd.setCursor(0,1);
+  lcd.print("Fan: ");
+  
+  if (temperature >= tempThreshold) {
+    digitalWrite(fanPin, HIGH);   // Turn ON fan
+    digitalWrite(buzzerPin, HIGH); // Optional buzzer
+    lcd.print("ON ");
+  } else {
+    digitalWrite(fanPin, LOW);    // Turn OFF fan
+    digitalWrite(buzzerPin, LOW);
+    lcd.print("OFF");
+  }
+
+  delay(2000); // Update every 2 sec
+}
